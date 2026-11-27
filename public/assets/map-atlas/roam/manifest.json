@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceFingerprint": "b944a2e9bac6a2ca903bb24e19244a6a8be4478aaec2132a9283387e14fcbc69",
+  "sourceFingerprint": "daf96bd99aeeb25cdb3b7830ad5bd78f78718f43aa47b72dca55a274b239ca07",
   "blender": "5.2.2 LTS",
   "asset": "poolrooms-baked-raw.glb",
   "giRange": 4,
@@ -15,12 +15,12 @@
     "color": "#fff2df"
   },
   "meshes": 24,
-  "vertices": 418243,
-  "triangles": 794544,
-  "bytes": 7995024,
+  "vertices": 357734,
+  "triangles": 675194,
+  "bytes": 6861028,
   "dynamicLighting": "Static sun direction, runtime strength/color follows day cycle",
   "slideThickness": 0.028,
   "id": "roam",
-  "contentHash": "451268b62cedc436afe48951b2ce60957fb087250a8dbd1ae5022bf19ab6623d",
-  "rawBytes": 32026428
+  "contentHash": "b0822d25ef74004269357a216343f0eeaa8a15a39ee1b6a95865f40a9e477bb5",
+  "rawBytes": 26808988
 }

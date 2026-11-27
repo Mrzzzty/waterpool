@@ -178,8 +178,8 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
    for(let k=0;k<uv.count;k++){uv.setX(k,uv.getX(k)*Math.PI*2*c.r);uv.setY(k,uv.getY(k)*h)}
    g.translate(c.x,(c.top+base)/2,c.z)
    add(g,'Atlas roam column '+i,tile,1)
-   // Square travertine collar where the shaft crosses the waterline.
-   add(new T.BoxGeometry((c.r+.2)*2,.52,(c.r+.2)*2).translate(c.x,.10,c.z),'Atlas roam column collar '+i,tile,3)
+    // A thin circular waterline ring: the shaft reads as one continuous cylinder rising from the water.
+    const ring=new T.CylinderGeometry(c.r+.14,c.r+.14,.12,48,1,true);ring.translate(c.x,-.02,c.z);add(ring,'Atlas roam waterline ring '+i,tile,3)
   }
   // Porthole rings above the east gallery port: the corridor signature from
   // the reference set, reading as deep tile-lined openings.

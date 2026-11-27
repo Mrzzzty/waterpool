@@ -3,7 +3,7 @@ import {stairFlight,contains} from '../scene/poolModules'
 
 /** Authoring units are metres. All render, water and navigation geometry reads
  * this plan. The dimensions are project targets, not measurements of artwork. */
-export const MAP_REVISION='pool-atlas-2026-11-13-v1'
+export const MAP_REVISION='pool-atlas-2026-11-27-poolcore'
 export type WingId='roam'|'hall'|'arcade'|'shaft'|'memory'
 export type Chamber=Rect&{key:string;region:RegionId;deck:number;ceiling:number;finish:'ceramic'|'mineral'|'service'}
 export type Port={a:string;b:string;axis:'x'|'z';at:number;from:number;to:number;spring:number;rise:number;bottom:number;water?:boolean}
@@ -27,7 +27,7 @@ const port=(a:string,b:string,axis:'x'|'z',at:number,from:number,to:number,sprin
 // and the play pool keeps a railed basin on a continuous tiled deck (POOLS).
 export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity:3.5,color:'#fff2df'},rooms:[
  room('entry','arrival',[-4,4,14,24],2.3,.2,'service'),
- room('main-hall','water',[-20,20,-14,14],18,-.5),
+ room('main-hall','water',[-20,20,-14,14],6.4,-.5),
  room('east-gallery','gallery',[20,26,-16,10],6,.2),
  room('north-passage','gallery',[-4,4,-38,-14],2.4,.2),
  room('cold-well','sun',[-12,12,-62,-38],20,.2),
@@ -108,16 +108,11 @@ export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity
  solid([-16.06,16.06,-6.22,-5.78],.19,.33),
  solid([-16.22,-15.78,-6.22,6.22],.19,.33),
  solid([15.78,16.22,-6.22,6.22],.19,.33),
- // Low ceramic partitions rise from the flooded floor to compose the east
- // water court; swimmable around both ends, wading paths stay open.
- solid([7.7,8.3,-6.22,-.8],-2.2,.44),
- solid([7.7,8.3,.8,6.22],-2.2,.44),
- solid([-8.9,-8.3,-6.22,-1.4],-2.2,.44),
  ],columns:[
  // Foreground occluder pair, then a receding row under the low east ceiling.
- {x:-8.5,z:4,r:1.7,top:18.24},
- {x:-2.5,z:-1.5,r:1.4,top:18.24},
- {x:3,z:-7,r:1.2,top:18.24},
+ {x:-11.5,z:6,r:1.9,top:6.64},
+ {x:-4,z:-1,r:1.6,top:6.64},
+ {x:4,z:-8,r:1.45,top:6.64},
  {x:13,z:8,r:1.05,top:4.7},
  {x:13,z:2,r:1.05,top:4.7},
  {x:13,z:-4,r:1.05,top:4.7},
@@ -127,8 +122,8 @@ export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity
  ...steps([38,40,8,12],.2,2.0,'south',10),
  {...rect(38,40,8,12),height:2.0},
  ],wells:[
- well([-10,10,-4,2],18,20,1.0),
- well([-16,-14,-4,2],18,20,.6),
+ well([-10,10,-4,2],6.4,8,1.0),
+ well([-16,-14,-4,2],6.4,8,.6),
  well([-40,-34,-14,-10],5.2,6.2,.5),
  well([34,40,2,8],5,6,.6),
  well([-8,8,-56,-44],20,22,1.0),

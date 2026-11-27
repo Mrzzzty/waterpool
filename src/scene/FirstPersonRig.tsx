@@ -31,9 +31,12 @@ export default function FirstPersonRig({active,viewpoint,onLockChange,onZoomChan
   }),[])
   useEffect(()=>{(camera as THREE.PerspectiveCamera).setFocalLength(28);camera.updateProjectionMatrix()},[camera,size.width,size.height])
   useEffect(()=>{
-    const demo=viewpoint.serial===0&&new URLSearchParams(location.search).get('preview')==='link'
-    const quiet=viewpoint.serial===0&&new URLSearchParams(location.search).get('preview')==='quiet'
-    const view=quiet?roamPlan.views.cistern:demo?{position:[21.25,1.85,8] as const,target:[21.25,1.5,4] as const}:views[viewpoint.name];keys.current.clear();state.velocity.set(0,0,0);state.wading.vx=state.wading.vz=0;state.slide=-1;state.canSlide=false
+    const params=new URLSearchParams(location.search)
+    const demo=viewpoint.serial===0&&params.get('preview')==='link'
+    const quiet=viewpoint.serial===0&&params.get('preview')==='quiet'
+    const viewName=viewpoint.serial===0?params.get('view'):null
+    const forced=viewName?(roamPlan.views as Record<string,typeof roamPlan.views.arrival>)[viewName]:undefined
+    const view=forced??(quiet?roamPlan.views.cistern:demo?{position:[21.25,1.85,8] as const,target:[21.25,1.5,4] as const}:views[viewpoint.name]);keys.current.clear();state.velocity.set(0,0,0);state.wading.vx=state.wading.vz=0;state.slide=-1;state.canSlide=false
     resetMotion(state.motion,view.position[0],view.position[2],view.position[1]-EYE_HEIGHT)
     camera.position.fromArray(view.position);state.heightBlend=.35;state.bob=0;state.stepDistance=0
     camera.lookAt(new THREE.Vector3(...view.target));camera.updateMatrixWorld()
