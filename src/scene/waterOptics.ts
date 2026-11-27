@@ -47,17 +47,17 @@ export const waterFragment = /* glsl */`
     float thickness=max(valid?refractedDepth:straight,0.)*length(viewPosition)/max(surfaceDepth,.001);
     // Art-directed emerald: blue attenuates faster than green so depth reads
     // green-dominant (Jared Pike poolcore reference), not cyan.
-    vec3 transmittance=exp(-vec3(.45,.06,.20)*min(thickness,12.));
+    vec3 transmittance=exp(-vec3(.52,.14,.10)*min(thickness,12.));
     vec3 transmitted=texture2D(uScene,refractedUV).rgb*transmittance;
-    transmitted+=vec3(.02,.055,.042)*(1.-transmittance)*uReflectionGain;
+    transmitted+=vec3(.015,.042,.048)*(1.-transmittance)*uReflectionGain;
     vec3 reflectedDirection = reflect(-V, N);
     vec2 environmentUV = vec2(atan(reflectedDirection.z, reflectedDirection.x) / 6.2831853 + 0.5, asin(clamp(reflectedDirection.y, -1.0, 1.0)) / 3.14159265 + 0.5);
-    vec3 reflection = texture2D(uEnvironment, environmentUV).rgb * vec3(.72,1.0,.80) * 0.045 * uReflectionTint * uReflectionGain;
+    vec3 reflection = texture2D(uEnvironment, environmentUV).rgb * vec3(.82,.98,1.0) * 0.045 * uReflectionTint * uReflectionGain;
     if (uHasReflection > 0.5) {
       vec2 reflectionUV = vReflection.xy / vReflection.w + tilt * 0.012;
       if(vReflection.w>0.&&all(greaterThan(reflectionUV,vec2(0.)))&&all(lessThan(reflectionUV,vec2(1.))))
         // Pike tint: grazing sky reflection reads teal through the tiled room, never raw blue.
-        reflection = texture2D(uReflection, clamp(reflectionUV, 0.002, 0.998)).rgb * vec3(.72,1.0,.80);
+        reflection = texture2D(uReflection, clamp(reflectionUV, 0.002, 0.998)).rgb * vec3(.82,.98,1.0);
     }
     vec3 col = mix(transmitted, reflection, clamp(fresnel * 0.94 + 0.025, 0.0, 0.94));
     #ifdef INSPECTION_WATER

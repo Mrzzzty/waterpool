@@ -29,7 +29,7 @@ export default function LiminalArchitecture({cycle,quality}:{cycle:DayCycle;qual
  // Baked GI weight. 0.10 was the moody historical value; the poolcore look
  // (Jared Pike references) reads high-key, so the bake now carries ~4x more
  // of the ambient. Override with ?giWeight= to rebalance without a rebuild.
- const giWeight=Number(new URLSearchParams(location.search).get('giWeight')||0.9)
+ const giWeight=Number(new URLSearchParams(location.search).get('giWeight')||0.25)
  const data=useMemo(()=>{
   const library=prepareSurfaceLibrary(maps,gl.capabilities.getMaxAnisotropy(),quality==='high')
   const gain={value:giScale*Math.PI*giWeight*cycle.indirectScale},sun={value:new T.Vector3(-.55,.55,.63).normalize()}

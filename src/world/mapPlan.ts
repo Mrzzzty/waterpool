@@ -175,8 +175,8 @@ export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity
  {kind:'bench',x:16,y:.2,z:18,length:3,rotation:Math.PI/2},
  ...[10,18,26].map(x=>({kind:'lamp' as const,x,y:2.2,z:21.7})),
  ],views:{
- arrival:{position:[0,1.85,22],target:[0,1.2,14.5]},
- water:{position:[-13.5,1.22,9.5],target:[6,-1.2,-6]},
+ arrival:{position:[0,1.85,23],target:[0,1.2,13]},
+ water:{position:[-8.5,1.55,11.5],target:[7,-.9,-6]},
  gallery:{position:[23,1.65,-8],target:[23,1.2,6]},
  columns:{position:[-34,1.85,-6],target:[-40,1,-8]},
  rose:{position:[27,1.85,0],target:[38,1.2,8]},

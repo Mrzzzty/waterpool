@@ -22,6 +22,14 @@ export default function FirstPersonRig({active,viewpoint,onLockChange,onZoomChan
 }){
   const {camera,gl,size}=useThree(),keys=useRef(new Set<string>())
   const landing=useRef(arrival),approached=useRef(false)
+  // Debug screenshot driver sets this via window; the controller then stops
+  // writing camera transforms so an externally posed view survives each frame.
+  const frozen=useRef(false)
+  useEffect(()=>{
+    const sync=()=>{frozen.current=!!(window as unknown as Record<string,unknown>).__poolDebugFrozen}
+    sync();window.addEventListener('pool-debug-freeze',sync)
+    return()=>window.removeEventListener('pool-debug-freeze',sync)
+  },[])
   const state=useMemo(()=>({
     euler:new THREE.Euler(0,0,0,'YXZ'),forward:new THREE.Vector3(),right:new THREE.Vector3(),velocity:new THREE.Vector3(),direction:new THREE.Vector3(),
     motion:{x:3.8,z:29,feet:0,verticalSpeed:0,grounded:true} as Motion,
@@ -96,6 +104,9 @@ export default function FirstPersonRig({active,viewpoint,onLockChange,onZoomChan
     }
   },[camera,gl,onLockChange,onZoomChange,state])
   useFrame((_,rawDelta)=>{
+    // ?debug=1 hands the camera to the external screenshot driver; skip the
+    // controller so a fixed pose survives across frames.
+    if(frozen.current)return
     if(document.hidden){state.skipSample=true;state.frames=0;state.elapsed=0;return}
     const delta=Math.min(rawDelta,.05)
     if(state.skipSample)state.skipSample=false;else{state.frames++;state.elapsed+=rawDelta}

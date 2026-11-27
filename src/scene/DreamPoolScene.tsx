@@ -139,7 +139,9 @@ function World(props: Props) {
     scene.background = null
     scene.environment = assets.env.texture
     scene.environmentIntensity = 0.035
-    scene.fog = new THREE.FogExp2('#c8dadd', .002)
+    // Cold, dim pool air: a light grey fog washed the near tiles into the far
+    // ones and flattened the near-dark/far-bright poolcore depth cue.
+    scene.fog = new THREE.FogExp2('#16383e', .0012)
     gl.shadowMap.needsUpdate = true
     return () => {
       scene.background = null; scene.environment = null; scene.fog = null

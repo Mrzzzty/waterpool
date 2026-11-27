@@ -16,6 +16,7 @@ export function BlenderDisplay(){
     const texture=new Data3DTexture(rgba,65,65,65)
     texture.format=RGBAFormat;texture.type=HalfFloatType
     texture.minFilter=texture.magFilter=LinearFilter;texture.unpackAlignment=1;texture.needsUpdate=true
+    const exposure=Number(new URLSearchParams(location.search).get('exposure')||-0.5)
     const effect=new Effect('BlenderAgXDisplay',`
       uniform highp sampler3D blenderDisplay;
       uniform float displayExposure;
@@ -23,7 +24,7 @@ export function BlenderDisplay(){
         vec3 shaped=clamp(log2(1.+max(inputColor.rgb,vec3(0.))*displayExposure*4096.)/20.,0.,1.);
         vec3 coord=shaped*(64./65.)+vec3(.5/65.);
         outputColor=vec4(texture(blenderDisplay,coord).rgb,inputColor.a);
-      }`,{blendFunction:BlendFunction.SRC,uniforms:new Map<string,Uniform>([['blenderDisplay',new Uniform(texture)],['displayExposure',new Uniform(2**look.exposureStops)]])})
+      }`,{blendFunction:BlendFunction.SRC,uniforms:new Map<string,Uniform>([['blenderDisplay',new Uniform(texture)],['displayExposure',new Uniform(2**exposure)]])})
     return [texture,effect] as const
   },[bytes])
   useEffect(()=>()=>{effect.dispose();texture.dispose()},[effect,texture])
