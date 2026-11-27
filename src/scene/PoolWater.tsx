@@ -43,7 +43,7 @@ export function createWaterGeometry(body: WaterBody) {
   return geometry
 }
 
-export default function PoolWater({ caustics, environment, quality, cycle }: { caustics: THREE.Texture; environment: THREE.Texture; quality: Quality; cycle: DayCycle }) {
+export default function PoolWater({ environment, quality, cycle }: { environment: THREE.Texture; quality: Quality; cycle: DayCycle }) {
   const { gl, camera, scene, size } = useThree()
   const dpr = useThree(state => state.viewport.dpr)
   const revision = useSyncExternalStore(subscribeWater, waterRevision)
@@ -59,7 +59,7 @@ export default function PoolWater({ caustics, environment, quality, cycle }: { c
         vertexShader: waterVertex, fragmentShader: waterFragment, uniforms: {
           ...worldUniforms, uScene: { value: target.texture }, uDepth: { value: target.depthTexture },
           uReflection: { value: reflection.texture }, uReflectionMatrix: { value: matrix },
-          uCaustics: { value: caustics }, uEnvironment: { value: environment }, uResolution: { value: new THREE.Vector2() },
+          uEnvironment: { value: environment }, uResolution: { value: new THREE.Vector2() },
           uReflectionTint: { value: cycle.indirectTint }, uReflectionGain: { value: cycle.indirectScale },
           uWaterLevel: { value: body.level }, uNear: { value: .1 }, uFar: { value: 180 }, uHasReflection: { value: 0 },
         },
@@ -79,7 +79,7 @@ export default function PoolWater({ caustics, environment, quality, cycle }: { c
       clip: new THREE.Plane(new THREE.Vector3(0, 1, 0), .01), viewport: new THREE.Vector2(),
       mirrorSize:[1,1] as [number,number],frustum:new THREE.Frustum(),viewProjection:new THREE.Matrix4(),bounds:new THREE.Box3(),
     }
-  }, [caustics, environment, cycle, revision])
+  }, [environment, cycle, revision])
   useEffect(() => {
     // Per-body mirrors stay smaller than before: eight surfaces now share the budget.
     const w = size.width * dpr, h = size.height * dpr, maxTexture = gl.capabilities.maxTextureSize
@@ -117,6 +117,9 @@ export default function PoolWater({ caustics, environment, quality, cycle }: { c
       || 1 - Math.abs(camera.quaternion.dot(resources.lastQuaternion)) > .000001
       || !camera.projectionMatrix.equals(resources.lastProjection)
     const captureRate = quality === 'high' ? 30 : quality === 'balanced' ? 24 : 15
+    // `moved` must bypass the rate gate: the planar mirror image is only valid
+    // for the camera pose it was rendered from — rate-limiting it makes the
+    // reflection wobble against the moving view.
     const capture = resources.dirty || moved || resources.elapsed - resources.lastCapture >= 1 / captureRate
     if (!capture) return
     gl.getDrawingBufferSize(viewport)

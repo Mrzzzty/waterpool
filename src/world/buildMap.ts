@@ -65,7 +65,7 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
    const cx=(w.x0+w.x1)/2,cz=(w.z0+w.z1)/2
    const ra=thinX?roomAt(w.x0-.4,cz):roomAt(cx,w.z0-.4)
    const rb=thinX?roomAt(w.x1+.4,cz):roomAt(cx,w.z1+.4)
-   const r=ra??rb;if(!r||r.key==='main-hall')continue
+   const r=ra??rb;if(!r)continue
    const deck=r.deck,face=thinX?(ra?w.x0:w.x1):(ra?w.z0:w.z1),s=ra?-1:1
    const capY=deck+1.5
    if(w.bottom<=capY-.1&&w.top>=capY+.2){
@@ -81,7 +81,6 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
    }
   }
   for(const r of plan.rooms){
-   if(r.key==='main-hall')continue
    if((r.x1-r.x0)*(r.z1-r.z0)<250)continue
    const longX=(r.x1-r.x0)>=(r.z1-r.z0)
    const a0=longX?r.x0:r.z0,a1=longX?r.x1:r.z1
@@ -98,6 +97,42 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
     }
    }
   }
+
+  // Carved wall bays: a travertine frame around a shallow tile panel gives
+  // the long walls the composed rhythm of the poolcore references. Skips
+  // ports and pilasters so one wall reads as a single ordered system.
+  for(const r of plan.rooms){
+   if((r.x1-r.x0)*(r.z1-r.z0)<250)continue
+   const longX=(r.x1-r.x0)>=(r.z1-r.z0)
+   for(const side of[0,1]){
+    const wallAt=longX?(side?r.z1:r.z0):(side?r.x1:r.x0)
+    const axis=longX?'z':'x'
+    const a0=longX?r.x0:r.z0,a1=longX?r.x1:r.z1
+    const pilasters:number[]=[]
+    const np=Math.max(3,Math.round((a1-a0)/5))
+    for(let i=1;i<np;i++)pilasters.push(a0+(a1-a0)*i/np)
+    const n=Math.max(1,Math.round((a1-a0)/11))
+    for(let i=0;i<n;i++){
+     const c=a0+(a1-a0)*(i+.5)/n
+     if(pilasters.some(pl=>Math.abs(pl-c)<1.1))continue
+     if(plan.ports.some(p=>(p.a===r.key||p.b===r.key)&&p.axis===axis&&p.at===wallAt&&c>p.from-2&&c<p.to+2))continue
+     const deck=r.deck,bw=2.4,bh=Math.min(3.0,r.ceiling-deck-3),y=deck+2.0
+     if(bh<1.4)continue
+     const fz=longX?wallAt+(side?-.30:.30):c,fx=longX?c:wallAt+(side?-.30:.30)
+     if(longX){
+      box(c-bw/2-.09,y+bh/2,fz,.18,bh+.18,.12,'Atlas bay jamb',tile,3)
+      box(c+bw/2+.09,y+bh/2,fz,.18,bh+.18,.12,'Atlas bay jamb',tile,3)
+      box(c,y+bh+.09,fz,bw+.36,.18,.12,'Atlas bay head',tile,3)
+      box(c,y,fz,bw,bh,.04,'Atlas bay panel',tile,1)
+     }else{
+      box(fx,y+bh/2,c-bw/2-.09,.12,bh+.18,.18,'Atlas bay jamb',tile,3)
+      box(fx,y+bh/2,c+bw/2+.09,.12,bh+.18,.18,'Atlas bay jamb',tile,3)
+      box(fx,y+bh+.09,c,.12,.18,bw+.36,'Atlas bay head',tile,3)
+      box(fx,y,c,.04,bh,bw,'Atlas bay panel',tile,1)
+     }
+    }
+   }
+  }
   for(const w of plan.wells){
    const y=w.ceiling+.05,t=.16,d=.34,mx=(w.x0+w.x1)/2,mz=(w.z0+w.z1)/2
    box(mx,y,w.z0,w.x1-w.x0+t,t,d,'Atlas well frame',tile,1)
@@ -107,7 +142,6 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
    for(const f of[1/3,2/3])box(w.x0+(w.x1-w.x0)*f,y,mz,.08,t,w.z1-w.z0,'Atlas well mullion',tile,1)
   }
   for(const r of plan.rooms){
-   if(r.key==='main-hall')continue
    if(r.ceiling-r.deck<8)continue
    const longX=(r.x1-r.x0)>=(r.z1-r.z0)
    const span=longX?r.z1-r.z0:r.x1-r.x0
@@ -117,6 +151,12 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
     if(longX)box(r.x0+along*i/n,r.ceiling-.35,(r.z0+r.z1)/2,.5,.7,span,'Atlas roof beam',tile,2)
     else box((r.x0+r.x1)/2,r.ceiling-.35,r.z0+along*i/n,span,.7,.5,'Atlas roof beam',tile,2)
    }
+  // Cross members close the beams into a coffer grid over the big rooms.
+  const m=Math.max(2,Math.round(span/6))
+  for(let i=1;i<m;i++){
+   if(longX)box((r.x0+r.x1)/2,r.ceiling-.35,r.z0+span*i/m,along,.7,.5,'Atlas roof cross beam',tile,2)
+   else box(r.x0+span*i/m,r.ceiling-.35,(r.z0+r.z1)/2,.5,.7,along,'Atlas roof cross beam',tile,2)
+  }
   }
  }
  if(plan.id==='arcade'){
@@ -132,11 +172,22 @@ export function buildMap(plan:MapPlan,tile:T.Material,fixture:T.Material){
   // Cylindrical tiled columns rise from the flooded floor; metric arc-length UV
   // keeps the glaze continuous around each shaft (Dream Pool 12 reference).
   for(const [i,c]of (plan.columns??[]).entries()){
-   const h=c.top+.7,g=new T.CylinderGeometry(c.r,c.r,h,48,1,false)
+   // Shafts run to the flooded floor (they used to float 1.5 m above it).
+   const base=-2.4,h=c.top-base,g=new T.CylinderGeometry(c.r,c.r,h,48,1,false)
    const uv=g.getAttribute('uv')
    for(let k=0;k<uv.count;k++){uv.setX(k,uv.getX(k)*Math.PI*2*c.r);uv.setY(k,uv.getY(k)*h)}
-   g.translate(c.x,(c.top-.7)/2,c.z)
+   g.translate(c.x,(c.top+base)/2,c.z)
    add(g,'Atlas roam column '+i,tile,1)
+   // Square travertine collar where the shaft crosses the waterline.
+   add(new T.BoxGeometry((c.r+.2)*2,.52,(c.r+.2)*2).translate(c.x,.10,c.z),'Atlas roam column collar '+i,tile,3)
+  }
+  // Porthole rings above the east gallery port: the corridor signature from
+  // the reference set, reading as deep tile-lined openings.
+  for(const [i,z] of [-3.4,0,3.4].entries()){
+   const ring=new T.TorusGeometry(.62,.10,10,28);ring.rotateY(Math.PI/2);ring.translate(19.72,3.1,z)
+   add(ring,'Atlas porthole ring '+i,tile,3)
+   const disc=new T.CircleGeometry(.58,24);disc.rotateY(-Math.PI/2);disc.translate(19.74,3.1,z)
+   add(disc,'Atlas porthole glass '+i,fixture)
   }
   // Low east ceiling: the receding column row stands in a darker compressed band.
   box(14.62,4.75,0,11.24,.3,28.48,'Atlas roam low ceiling',tile,1)

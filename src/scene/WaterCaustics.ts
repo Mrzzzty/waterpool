@@ -1,3 +1,8 @@
+/**
+ * DEPRECATED (2026-11-15): currently unwired — roam pool materials use the
+ * analytic causticLight() path instead. Keep only if the photon-atlas look is
+ * ever revived; see docs/web端代码审查_2026-11-15.md P1-2.
+ */
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'

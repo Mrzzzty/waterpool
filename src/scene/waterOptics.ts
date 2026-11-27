@@ -7,7 +7,7 @@ export const waterFragment = /* glsl */`
     uniform float uWellDusk,uStillness;
     uniform vec4 uFootprints[3];
   #endif
-  uniform sampler2D uScene, uDepth, uReflection, uCaustics, uEnvironment;
+  uniform sampler2D uScene, uDepth, uReflection, uEnvironment;
   uniform vec2 uResolution;
   varying float vWaterDepth;
   varying vec3 vWorld;
@@ -45,16 +45,19 @@ export const waterFragment = /* glsl */`
     bool valid=refractedDepth>0.&&all(greaterThan(candidate,vec2(.002)))&&all(lessThan(candidate,vec2(.998)));
     vec2 refractedUV=valid?candidate:uv;
     float thickness=max(valid?refractedDepth:straight,0.)*length(viewPosition)/max(surfaceDepth,.001);
-    vec3 transmittance=exp(-vec3(.29,.085,.055)*min(thickness,12.));
+    // Art-directed emerald: blue attenuates faster than green so depth reads
+    // green-dominant (Jared Pike poolcore reference), not cyan.
+    vec3 transmittance=exp(-vec3(.45,.06,.20)*min(thickness,12.));
     vec3 transmitted=texture2D(uScene,refractedUV).rgb*transmittance;
-    transmitted+=vec3(.018,.045,.048)*(1.-transmittance)*uReflectionGain;
+    transmitted+=vec3(.02,.055,.042)*(1.-transmittance)*uReflectionGain;
     vec3 reflectedDirection = reflect(-V, N);
     vec2 environmentUV = vec2(atan(reflectedDirection.z, reflectedDirection.x) / 6.2831853 + 0.5, asin(clamp(reflectedDirection.y, -1.0, 1.0)) / 3.14159265 + 0.5);
-    vec3 reflection = texture2D(uEnvironment, environmentUV).rgb * 0.045 * uReflectionTint * uReflectionGain;
+    vec3 reflection = texture2D(uEnvironment, environmentUV).rgb * vec3(.72,1.0,.80) * 0.045 * uReflectionTint * uReflectionGain;
     if (uHasReflection > 0.5) {
       vec2 reflectionUV = vReflection.xy / vReflection.w + tilt * 0.012;
       if(vReflection.w>0.&&all(greaterThan(reflectionUV,vec2(0.)))&&all(lessThan(reflectionUV,vec2(1.))))
-        reflection = texture2D(uReflection, clamp(reflectionUV, 0.002, 0.998)).rgb;
+        // Pike tint: grazing sky reflection reads teal through the tiled room, never raw blue.
+        reflection = texture2D(uReflection, clamp(reflectionUV, 0.002, 0.998)).rgb * vec3(.72,1.0,.80);
     }
     vec3 col = mix(transmitted, reflection, clamp(fresnel * 0.94 + 0.025, 0.0, 0.94));
     #ifdef INSPECTION_WATER

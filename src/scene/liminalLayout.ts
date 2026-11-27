@@ -33,8 +33,9 @@ export const modulePortals=roamPlan.ports.map(p=>({x:p.axis==='x'?p.at:(p.from+p
 export const viewpoints=roamPlan.views as Record<RegionId,View>
 export const distanceToRect=(r:Rect,x:number,z:number)=>Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1))
 const near=spatialIndex(solids,PLAYER_RADIUS)
-export function waterLevelAt(x:number,z:number){const b=basinAt(x,z);return b?(levelOfZone(zoneOfBasin(b.id))??b.level):-100}
-export const waterDepth=(x:number,z:number)=>Math.max(0,waterLevelAt(x,z)-groundHeight(x,z))
+export function waterLevelAt(x:number,z:number){const b=basinAt(x,z);return b?(levelOfZone(zoneOfBasin(b.id))??b.level):undefined}
+// Outside every basin this is 0 — callers distinguish "dry" from "level" via waterLevelAt.
+export const waterDepth=(x:number,z:number)=>{const l=waterLevelAt(x,z);return l===undefined?0:Math.max(0,l-groundHeight(x,z))}
 export const waterCells=floorCells.filter(c=>waterDepth((c.x0+c.x1)/2,(c.z0+c.z1)/2)>.001)
 export function ceilingHeight(x:number,z:number,feet=groundHeight(x,z)){
  let h=ceilingAt(roamPlan,x,z)

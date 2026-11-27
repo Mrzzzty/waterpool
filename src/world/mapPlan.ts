@@ -101,6 +101,18 @@ export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity
  solid([-4,-2.2,14.7,15.1],.2,2.3), // offset screen: entry sees only a slice of water
  solid([-11,-9.8,-48,-46.8],.2,20),
  solid([9.8,11,-48,-46.8],.2,20),
+ // Travertine coping ring on the main pool rim; the wide south stair opening
+ // stays clear. Overhangs the water 0.22 m, reads as the classic stone edge.
+ solid([-16.06,-12,5.78,6.22],.19,.33),
+ solid([12,16.06,5.78,6.22],.19,.33),
+ solid([-16.06,16.06,-6.22,-5.78],.19,.33),
+ solid([-16.22,-15.78,-6.22,6.22],.19,.33),
+ solid([15.78,16.22,-6.22,6.22],.19,.33),
+ // Low ceramic partitions rise from the flooded floor to compose the east
+ // water court; swimmable around both ends, wading paths stay open.
+ solid([7.7,8.3,-6.22,-.8],-2.2,.44),
+ solid([7.7,8.3,.8,6.22],-2.2,.44),
+ solid([-8.9,-8.3,-6.22,-1.4],-2.2,.44),
  ],columns:[
  // Foreground occluder pair, then a receding row under the low east ceiling.
  {x:-8.5,z:4,r:1.7,top:18.24},

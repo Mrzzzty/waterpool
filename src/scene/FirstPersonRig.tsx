@@ -113,7 +113,9 @@ export default function FirstPersonRig({active,viewpoint,onLockChange,onZoomChan
       updateEffort(state.effort,delta,false,false,false)
       if(state.slide===1){
         resetMotion(motion,slideLanding.x,slideLanding.z);state.slide=-1;state.heightBlend=.35
-        disturbWater(motion.x,motion.z,worldUniforms.uTime.value,.075,waterLevelAt(motion.x,motion.z)??0,.60,1.1,0,-2);onFootstep(true,.9);state.wasWet=true;nowWet=true
+        const slideLevel=waterLevelAt(motion.x,motion.z)
+        if(slideLevel!==undefined)disturbWater(motion.x,motion.z,worldUniforms.uTime.value,.075,slideLevel,.60,1.1,0,-2)
+        onFootstep(true,.9);state.wasWet=true;nowWet=true
       }
     }else{
       camera.getWorldDirection(state.forward);state.forward.y=0;state.forward.normalize();state.right.crossVectors(state.forward,camera.up).normalize()
@@ -125,7 +127,7 @@ export default function FirstPersonRig({active,viewpoint,onLockChange,onZoomChan
       const immersion=wet?Math.min(1,(level!-motion.feet)/1.2):0
       const requested=key.has('ShiftLeft')||key.has('ShiftRight')
       const sprint=requested&&canSprint(state.effort)
-      state.direction.multiplyScalar((sprint?4.65:2.5)*(1-immersion*.48))
+      state.direction.multiplyScalar((sprint?6.2:3.5)*(1-immersion*.48))
       advanceWading(state.wading,state.direction.x,state.direction.z,immersion,delta)
       state.velocity.set(state.wading.vx,0,state.wading.vz)
       const x=motion.x,z=motion.z,wasGrounded=motion.grounded,fallSpeed=Math.max(0,-motion.verticalSpeed)

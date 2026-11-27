@@ -4,8 +4,8 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { makeLobby, disposeLobby, type Wing, type Crossing } from '../connection/turnstile'
 import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber'
 import {warmScene} from './gpuWarmup'
-import { Bloom, DepthOfField, EffectComposer, Vignette, SMAA } from '@react-three/postprocessing'
-import {SMAAPreset} from 'postprocessing'
+import { Bloom, DepthOfField, EffectComposer, Vignette, SMAA, ToneMapping } from '@react-three/postprocessing'
+import {SMAAPreset, ToneMappingEffect, ToneMappingMode} from 'postprocessing'
 import { BlenderDisplay } from '../story/BlenderDisplay'
 import * as THREE from 'three'
 import LiminalArchitecture from './LiminalArchitecture'
@@ -19,7 +19,6 @@ import WaterInteraction from './WaterInteraction'
 import PoolWater, { type Quality } from './PoolWater'
 import FirstPersonRig, { type Viewpoint } from './FirstPersonRig'
 import { skyURL,prepareSkyTexture } from './skyAppearance'
-import { useWaterCaustics } from './WaterCaustics'
 import { worldUniforms } from './materials'
 import { CameraLens } from './cameraLens'
 import storyLook from '../story/bathLook.json'
@@ -104,7 +103,6 @@ function World(props: Props) {
   const readyFrames = useRef(0)
   const warmed=useRef(false)
   const skySource=useLoader(THREE.TextureLoader,skyURL)
-  const caustics = useWaterCaustics(props.quality)
   const cycle = useMemo(() => createDayCycle(), [])
   const lastReport = useRef(0)
   useEffect(() => { seekDayProgress(cycle, props.timeSeek.progress) }, [cycle, props.timeSeek])
@@ -120,7 +118,7 @@ function World(props: Props) {
         props.onDayProgress(cycle.progress)
       }
     }
-    scene.environmentIntensity = 0.03535353535 * cycle.indirectScale
+    scene.environmentIntensity = 0.13 * cycle.indirectScale
   }, -4)
   const assets = useMemo(() => {
     const environment = prepareSkyTexture(skySource)
@@ -133,7 +131,7 @@ function World(props: Props) {
     scene.background = null
     scene.environment = assets.env.texture
     scene.environmentIntensity = 0.035
-    scene.fog = new THREE.FogExp2('#c8dadd', .0055)
+    scene.fog = new THREE.FogExp2('#c8dadd', .002)
     gl.shadowMap.needsUpdate = true
     return () => {
       scene.background = null; scene.environment = null; scene.fog = null
@@ -156,11 +154,11 @@ function World(props: Props) {
   return <>
     <DaylightSky cycle={cycle} />
     <Daylight quality={props.quality} cycle={cycle} />
-    <LiminalArchitecture caustics={caustics} cycle={cycle} quality={props.quality} />
+    <LiminalArchitecture cycle={cycle} quality={props.quality} />
     <WindowLightShafts cycle={cycle} quality={props.quality} />
     <LiminalAtmosphere quality={props.quality} />
     <WaterInteraction quality={props.quality} />
-    <PoolWater caustics={caustics} environment={assets.environment} quality={props.quality} cycle={cycle} />
+    <PoolWater environment={assets.environment} quality={props.quality} cycle={cycle} />
     <RoomReflections quality={props.quality} cycle={cycle} />
     <FirstPersonRig {...props} />
     <EffectComposer multisampling={Math.min(gl.capabilities.maxSamples,props.quality === 'high' ? 4 : props.quality === 'balanced' ? 2 : 0)} enableNormalPass={false}>
@@ -173,6 +171,7 @@ function World(props: Props) {
       <CameraLens />
       <BlenderDisplay />
       <SMAA preset={SMAAPreset.HIGH}/>
+      <ToneMapping mode={ToneMappingMode.AGX} />
     </EffectComposer>
     {import.meta.env.DEV && <RenderDiagnostics />}
   </>

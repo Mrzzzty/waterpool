@@ -82,7 +82,7 @@ float focusAt(vec2 q,float t,float depth,float eta,vec3 ripple){
   vec2 bdir=vec2(.55,.32);float breath=-.0008*sin(dot(q,bdir)+t*breathRate);
   xx+=ripple.x+breath*bdir.x*bdir.x;zz+=ripple.y+breath*bdir.y*bdir.y;xz+=ripple.z+breath*bdir.x*bdir.y;
   float convergence=1./max(.12,(1.+k*xx)*(1.+k*zz)-k*k*xz*xz);
-  return mix(clamp(convergence,.73,1.72),boundedCaustics(1.+(convergence-1.)*10.),look);
+  return mix(clamp(convergence,.62,2.05),boundedCaustics(1.+(convergence-1.)*10.),look);
 }
 vec3 causticLight(vec3 hit,float level,vec3 towardsLight,float time){
   float depth=clamp(level-hit.y,0.,6.);
@@ -96,6 +96,6 @@ vec3 causticLight(vec3 hit,float level,vec3 towardsLight,float time){
   float green=focusAt(source,time,depth,uIOR,ripple);
   vec3 focus=vec3(green);
   if(uDispersion>.001)focus=vec3(focusAt(source+shift,time,depth,uIOR,ripple),green,focusAt(source-shift,time,depth,uIOR,ripple));
-  return mix(vec3(1.),focus,visibility*.82*(1.-uNoCaustics)*smoothstep(.015,.20,depth));
+  return mix(vec3(1.),focus,visibility*.94*(1.-uNoCaustics)*smoothstep(.012,.16,depth));
 }
 `

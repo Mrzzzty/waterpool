@@ -5,6 +5,9 @@ import {MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer'
 import {mkdir,readFile,writeFile,copyFile,stat} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 await MeshoptEncoder.ready;await MeshoptDecoder.ready
+// Abort the publish when mapPlan.ts has drifted from the exported sources.
+const {checkPlanFresh}=await import('./check-plan-fresh.mjs')
+await checkPlanFresh()
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder})
 await mkdir('src/world/assets',{recursive:true})
 const entries=[]

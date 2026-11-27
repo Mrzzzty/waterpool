@@ -11,10 +11,10 @@ for wing in ('roam','hall','arcade','shaft'):
         loaded.scenes=available.scenes
     scene=loaded.scenes[0]
     scene.name={'roam':'01 Seven connected regions','hall':'02 Daylight and flooded bath','arcade':'03 Pressure arcade','shaft':'04 Deep well'}[wing]
-    scene['map_revision']='pool-atlas-2026-11-07-v1'
+    plan=json.loads((ART/wing/'source.json').read_text(encoding='utf-8'))
+    scene['map_revision']=plan['revision']
     scene['source_plan']='src/world/mapPlan.ts'
     scene['runtime_water']='Realtime R3F water; Blender water is preview only'
-    plan=json.loads((ART/wing/'source.json').read_text(encoding='utf-8'))
     collection=bpy.data.collections.new('Water preview - excluded from runtime export')
     scene.collection.children.link(collection)
     water=bpy.data.materials.new('Preview pool water '+wing);water.use_nodes=True

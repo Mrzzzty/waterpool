@@ -1,3 +1,6 @@
+/**
+ * DEPRECATED (2026-11-15): orphaned with the WaterCaustics subsystem.
+ */
 import { causticsBounds, poolBasins } from './poolBasins'
 
 // A tall main-pool tile plus seven independent baths. Gutters are inside the

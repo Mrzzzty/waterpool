@@ -199,7 +199,7 @@ export class Inspection {
     this.emit()
   }
   private save(){
-    if(this.act==='memory'||this.preview||this.isolated||this.link?.demo)return
+    if(this.act==='memory'||this.preview||this.isolated||this.link?.demo||this.page==='end')return
     if(this.cut||this.playback||this.loadingTape)return
     try{localStorage.setItem(checkpoint,JSON.stringify({version:2,mapRevision:MAP_REVISION,act:this.act,tapes:[...this.collected],played:[...this.flags],
       levels:this.levels,targets:this.targets,loops:this.loops,turns:this.turns,minute:this.clock.minute,flashlight:this.flashlight,
@@ -555,7 +555,7 @@ export class Inspection {
     // Wading costs speed too; only the deep basins get the swimming rate.
     const wade=deep?0:Math.max(0,Math.min(1,(level-this.feet)/1.2))
     const immersion=index<0?0:T.MathUtils.clamp((level-this.feet)/EYE,0,1)
-    const rate=(deep?(sprint?2.8:2.05):sprint?4.4:2.75)*(1-.36*wade)
+    const rate=(deep?(sprint?3.8:2.8):sprint?6.2:3.5)*(1-.36*wade)
     const input=rate/Math.max(1,Math.hypot(fw,side))
     advanceWading(this.velocity,(fx*fw-fz*side)*input,(fz*fw+fx*side)*input,immersion,dt)
     const nx=pos.x+this.velocity.vx*dt,nz=pos.z+this.velocity.vz*dt
