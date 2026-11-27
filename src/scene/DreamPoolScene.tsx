@@ -37,7 +37,15 @@ type Props = {
   onReady: (canvas: HTMLCanvasElement) => void; onError: (message: string) => void
 }
 function Threshold({wing,show,arrival,cameraRef}:{wing:Wing;show:boolean;arrival?:Crossing;cameraRef:Props['cameraRef']}){
-  const {gl,camera,scene}=useThree()
+  const {gl,camera,scene,invalidate}=useThree()
+  // Optional read-only debug handle for unattended screenshots (offscreen
+  // Electron cannot reliably click through the DOM lobby). Never enabled in
+  // normal play; only when ?debug=1 is present.
+  useEffect(()=>{
+    if(!new URLSearchParams(location.search).has('debug'))return
+    Object.assign(window,{__poolDebug:{camera,scene,gl,invalidate}})
+    return()=>{delete (window as unknown as Record<string,unknown>).__poolDebug}
+  },[camera,scene,gl,invalidate])
   const lobby=useMemo(()=>makeLobby(wing),[wing])
   useEffect(()=>()=>disposeLobby(lobby),[lobby])
   useLayoutEffect(()=>{

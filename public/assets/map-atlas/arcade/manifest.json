@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceFingerprint": "745e7779e66113248f7f422c814cb8949a374c85eed976c3f86b936f82b3b864",
+  "sourceFingerprint": "469fd3767653753fa67d8d0b6770ea7c24827fef3441158d848122301aa19b10",
   "blender": "5.2.2 LTS",
   "asset": "poolrooms-baked-raw.glb",
   "giRange": 4,
@@ -21,6 +21,6 @@
   "dynamicLighting": "Static sun direction, runtime strength/color follows day cycle",
   "slideThickness": 0.028,
   "id": "arcade",
-  "contentHash": "6921251d2077af6eeb893201acf8ec0cd78e503597e4cd878157b81a78ae2ac3",
+  "contentHash": "c158944f2aa480e4c5102463fe4f4f90db3339a4989d2f0ab71ebc9d2e1d048e",
   "rawBytes": 5846648
 }

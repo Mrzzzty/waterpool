@@ -3,7 +3,7 @@ import {stairFlight,contains} from '../scene/poolModules'
 
 /** Authoring units are metres. All render, water and navigation geometry reads
  * this plan. The dimensions are project targets, not measurements of artwork. */
-export const MAP_REVISION='pool-atlas-2026-11-27-poolcore'
+export const MAP_REVISION='pool-atlas-2026-11-27-poolcore2'
 export type WingId='roam'|'hall'|'arcade'|'shaft'|'memory'
 export type Chamber=Rect&{key:string;region:RegionId;deck:number;ceiling:number;finish:'ceramic'|'mineral'|'service'}
 export type Port={a:string;b:string;axis:'x'|'z';at:number;from:number;to:number;spring:number;rise:number;bottom:number;water?:boolean}
@@ -190,7 +190,7 @@ export const roamPlan:MapPlan={id:'roam',sun:{direction:[-.55,.55,.63],intensity
 export const hallPlan:MapPlan={id:'hall',voids:[solid([-1.05,1.05,-19.6,-16.92],-3,-1.02),solid([-3.4,1.05,-22.25,-19.6],-3.5,-1.02)],rooms:[
  room('lockers','arrival',[-3,3,22,32],2.15,0,'service'),
  room('entry-turn','arrival',[-3,3,16,22],2.15,0,'service'),
- room('daylight','water',[-12,12,-22,16],28,0),
+ room('daylight','water',[-12,12,-22,16],6.4,0),
  room('side-return','gallery',[-12,-3,16,22],2.4,0),
  room('bath-entry','gallery',[-11,-3,22,32],2.45,0),
  room('bath-turn','gallery',[-19,-11,26,38],2.35,0),
@@ -219,13 +219,13 @@ export const hallPlan:MapPlan={id:'hall',voids:[solid([-1.05,1.05,-19.6,-16.92],
  ],solids:[
  solid([-.6,3,18.6,18.95],0,2.15),
  solid([-3,.2,20.8,21.15],0,2.15),
- ...[-13,-5,3].flatMap(z=>[solid([-10,-8.8,z-.45,z+.45],-3,9),solid([8.4,9.6,z+.4,z+1.6],-3,7.2)]),
+ ...[-13,-5,3].flatMap(z=>[solid([-10,-8.8,z-.45,z+.45],-3,6.6),solid([8.4,9.6,z+.4,z+1.6],-3,6.6)]),
  solid([-12,-7.8,-8.4,-7.8],0,3.4),
- solid([3.6,4.4,-16,-12.8],-3,8.6),
+ solid([3.6,4.4,-16,-12.8],-3,6.6),
  solid([-15.8,-15.4,26,32.8],-.48,2.35),
  solid([-23.6,-22.8,27.8,31.4],-.48,12.6),
  ],landings:[{...rect(-11,-3,22,24),height:.18},{...rect(-5,-3,24,32),height:.18}],
- wells:[well([-5,3,-2,7],28,29.4,1),well([-5,1,-15,-9],28,30,.75),well([-9.8,-6.8,25,28],2.45,5.4,.8),well([-27,-24,25,31],12.6,14.8,.9)],
+ wells:[well([-5,3,-2,7],6.4,7.8,1),well([-5,1,-15,-9],6.4,8,.75),well([-9.8,-6.8,25,28],2.45,5.4,.8),well([-27,-24,25,31],12.6,14.8,.9)],
  fixtures:[{kind:'bench',x:-11.4,y:0,z:5,length:3.2},{kind:'bench',x:11.4,y:0,z:-12,length:2.8},...[24,26,30].map(z=>({kind:'locker' as const,x:2.65,y:0,z,length:1.4})),{kind:'gauge',x:6.98,y:-3,z:-14,length:3},...[-14,-6,2,10].map(z=>({kind:'lamp' as const,x:-11.7,y:3,z,rotation:Math.PI/2})),...[-14,-6,2,10].map(z=>({kind:'lamp' as const,x:11.7,y:3,z,rotation:Math.PI/2})),...[24,26].map(z=>({kind:'shower' as const,x:-2.6,y:0,z})),{kind:'rail',x:-3,y:0,z:11,length:3},{kind:'rail',x:3,y:0,z:11,length:3}],
  views:{entry:{position:[0,1.65,29.5],target:[-8.5,1.1,28.4]},pool:{position:[-5,1.65,12.6],target:[1,-.2,-8]},bath:{position:[-4.4,1.83,29.4],target:[-16,.3,29.5]},well:{position:[-21.2,1.65,35.6],target:[-25.4,4,27]},main:{position:[-10.6,1.65,10],target:[2,-.2,-9]}}}
 
@@ -265,7 +265,8 @@ export const arcadePlan:MapPlan={id:'arcade',rooms:[
 
 export const shaftPlan:MapPlan={id:'shaft',round:true,rooms:[room('deep-well','sun',[-11,11,-11,11],40,0)],ports:[],pools:[pool('deep',[[-11,11,-11,11]],-10,-.16,0)],solids:[
  solid([-5.8,-4.8,-3.6,-2.4],-10,8.2),solid([4.8,5.8,-1.8,-.6],-10,12),
- ],landings:[{...rect(-6.5,6.5,7,11),height:0},...steps([-5.1,-2.5,2.2,7],0,-1.6,'north',8)],wells:[well([-4.1,4.1,1.7,9.3],40,42,1)],
+ ],landings:[{...rect(-6.5,6.5,7,11),height:0},...steps([-5.1,-2.5,2.2,7],0,-1.6,'north',8),// Submerged terraces give the deep well readable layers through the green water.
+ {...rect(-8.5,8.5,-8.5,-6.5),height:-6.4},{...rect(-6.5,6.5,-6.5,-4.5),height:-7.6}, {...rect(-4.5,4.5,-4.5,-2.5),height:-8.8},...steps([-3.5,3.5,-2.5,2.5],-8.8,-10,'north',6)],wells:[well([-4.1,4.1,1.7,9.3],40,42,1)],
  fixtures:[{kind:'gauge',x:-6.8,y:-10,z:7.9,length:10},{kind:'lamp',x:-4,y:3,z:10.7},{kind:'lamp',x:4,y:3,z:10.7},{kind:'rail',x:-4,y:0,z:7,length:2.5},{kind:'bench',x:4.5,y:0,z:9.5,length:2.4}],
  views:{entry:{position:[-2.8,1.65,8.7],target:[.6,7,-1]},water:{position:[-3,1.65,7.5],target:[1,-6,-4]},below:{position:[1,-5.5,2.4],target:[-2,-8.2,-5.7]}}}
 export const memoryPlan:MapPlan={...shaftPlan,id:'memory',solids:[...shaftPlan.solids],views:shaftPlan.views}
