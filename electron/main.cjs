@@ -38,8 +38,11 @@ function fileFor(requestUrl) {
   let pathname
   try { pathname = new URL(requestUrl).pathname } catch { return null }
   if (!pathname || pathname === '/') pathname = '/index.html'
-  const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)))
-  return file.startsWith(DIST + path.sep) ? file : null
+  let decoded
+  try { decoded = decodeURIComponent(pathname) } catch { return null }
+  const file = path.normalize(path.join(DIST, decoded))
+  if (!file.startsWith(DIST + path.sep)) return null
+  return file
 }
 
 async function serve(request) {
@@ -57,7 +60,11 @@ async function serve(request) {
 const statePath = () => path.join(app.getPath('userData'), 'window.json')
 
 function readState() {
-  try { return JSON.parse(fs.readFileSync(statePath(), 'utf8')) } catch { return null }
+  try {
+    const s = JSON.parse(fs.readFileSync(statePath(), 'utf8'))
+    const num = v => Number.isFinite(v) ? v : undefined
+    return s && typeof s === 'object' ? { x: num(s.x), y: num(s.y), width: num(s.width), height: num(s.height) } : null
+  } catch { return null }
 }
 
 function saveState(win) {
@@ -65,11 +72,26 @@ function saveState(win) {
   try { fs.writeFileSync(statePath(), JSON.stringify(win.getNormalBounds())) } catch {}
 }
 
+const DISPLAY_BOUNDS = () => require('electron').screen.getAllDisplays().reduce((box, d) => {
+  const b = d.bounds
+  return { x0: Math.min(box.x0, b.x), y0: Math.min(box.y0, b.y), x1: Math.max(box.x1, b.x + b.width), y1: Math.max(box.y1, b.y + b.height) }
+}, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity })
+
+function safeBounds(saved) {
+  if (!saved || !Number.isFinite(saved.width) || !Number.isFinite(saved.height)) return null
+  const display = DISPLAY_BOUNDS()
+  const w = Math.min(Math.max(320, saved.width), display.x1 - display.x0)
+  const h = Math.min(Math.max(240, saved.height), display.y1 - display.y0)
+  const x = Number.isFinite(saved.x) ? Math.min(Math.max(display.x0, saved.x), display.x1 - w) : undefined
+  const y = Number.isFinite(saved.y) ? Math.min(Math.max(display.y0, saved.y), display.y1 - h) : undefined
+  return { x, y, width: w, height: h }
+}
+
 let win = null
 let blocker = null
 
 function createWindow() {
-  const saved = readState()
+  const saved = safeBounds(readState())
   win = new BrowserWindow({
     width: saved?.width || 1600,
     height: saved?.height || 900,

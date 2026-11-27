@@ -20,7 +20,7 @@ export type Overlay = {page:Page; line:string; recorded:boolean; water:number; s
 const EYE=1.65
 const verbs:Record<Piece['kind'],string>={valve:'转动',tape:'拾取',tv:'回放',hatch:'掀开',plate:'查看',ladder:'攀爬',slide:'滑下',record:'翻阅'}
 const checkpoint='liminal-pools.inspection.v1'
-export type HallVisit={flags:string[];tapes:string[];levels:number[];targets:number[];minute:number;flashlight:boolean;isolated:boolean}
+export type HallVisit={flags:string[];tapes:string[];levels:number[];targets:number[];loops:number;turns:number;minute:number;flashlight:boolean;isolated:boolean}
 export type StoryLink={arrival?:Crossing;visit?:HallVisit;demo:boolean;leave:(keys:Set<string>,sound:boolean,visit:HallVisit)=>void}
 const starts:Record<Act,string>={hall:'总闸是关的。',arcade:'脚步声多了一步。',shaft:'……这个声音。',memory:'1991 年 7 月 19 日。末次巡检。'}
 type Cut={swapped?:boolean;approach?:T.Quaternion;lookX?:number;lookY?:number;kind:'pipe'|'slide'|'recede'|'rewind'|'finish';t:number;duration:number;origin:T.Vector3}
@@ -33,6 +33,7 @@ export class Inspection {
   private levels:number[]=[]; private targets:number[]=[]
   private air=75;private rescued=false;private flashlight=false;private zoom=false;private loops=0
   private stamina=1;private exhausted=false;private recovery=0;private aim='';private sprinting=false
+ private sunMul=1
   private wetClock=99
   private velocity={vx:0,vz:0}
   private waterContact=false;private rippleTravel=0;private footSide=1
@@ -71,7 +72,8 @@ export class Inspection {
   constructor(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanvasElement,private report:(v:Overlay)=>void,private renderer:T.WebGLRenderer,private replayLibrary:T.Object3D,private hallArchitecture:T.Object3D,private surfaceLibrary:SurfaceLibrary,private skyTexture:T.Texture,private link?:StoryLink) {
     this.scene=scene;this.camera=camera;this.canvas=canvas
     camera.userData.inspectionEye=true
-    const requested=new URLSearchParams(location.search).get('preview')
+    const params=new URLSearchParams(location.search),requested=params.get('preview')
+    this.sunMul=Number(params.get('sunMul')||1)
     this.bathPreview=requested==='pool'
     this.preview=this.bathPreview||this.opticsLab?'hall':requested==='hall'||requested==='arcade'||requested==='shaft'?requested:null
     this.act=link?.arrival?'hall':this.preview??'hall';this.clock.enter(this.act,true)
@@ -88,6 +90,8 @@ export class Inspection {
       if(h){
         this.flags=new Set(h.flags);this.inventory=new Set(h.tapes);this.collected=new Set(h.tapes)
         this.levels=[...h.levels];this.targets=[...h.targets];this.clock.restore(h.minute)
+        this.loops=typeof h.loops==='number'?T.MathUtils.clamp(Math.floor(h.loops),0,3):0
+        this.turns=typeof h.turns==='number'?T.MathUtils.clamp(Math.floor(h.turns),0,3):0
         this.flashlight=h.flashlight;this.isolated=h.isolated
         if(this.flags.has('played:01'))this.room.showFiledCopy()
       }else{
@@ -593,9 +597,11 @@ export class Inspection {
       if(this.feet<=bottom){this.feet=bottom;this.vy=0;this.grounded=true}else this.grounded=false
     }
     const travel=Math.hypot(pos.x-ox,pos.z-oz)
-    if(sprint&&travel>.0004){this.stamina=Math.max(0,this.stamina-dt*(deep?.17:.11));this.recovery=1;if(this.stamina===0)this.exhausted=true}
+    // Match locomotion.updateEffort: wet .145 / dry .115, .9 s recovery delay,
+    // .30 re-arm. Only the *deep* rate differs by design (underwater is harder).
+    if(sprint&&travel>.0004){this.stamina=Math.max(0,this.stamina-dt*(deep?.17:.115));this.recovery=.9;if(this.stamina===0)this.exhausted=true}
     else{this.recovery=Math.max(0,this.recovery-dt);if(this.recovery===0)this.stamina=Math.min(1,this.stamina+dt*(travel>.0004?.095:.16))}
-    if(this.exhausted&&this.stamina>=.3&&!requested)this.exhausted=false
+    if(this.exhausted&&this.stamina>=.30&&!requested)this.exhausted=false
     if(!this.cut){
       const ceiling=this.act==='hall'&&this.link&&inLobby('story',pos.x,pos.z)?2.50:ceilingAt(maps[this.act],pos.x,pos.z)
       if(this.feet>ceiling-EYE-.15){this.feet=ceiling-EYE-.15;this.vy=Math.min(0,this.vy)}
@@ -633,7 +639,7 @@ export class Inspection {
     if(deep&&this.feet>level-EYE-.06)pos.y+=Math.sin(this.time*1.2566)*.008+this.room.waterHeight(pos.x,pos.z)*.35
     if(this.act==='hall'&&this.link&&crossed('story',pos)){
       this.link.leave(this.keys,this.audible,{flags:[...this.flags],tapes:[...this.collected],levels:[...this.levels],targets:[...this.targets],
-        minute:this.clock.minute,flashlight:this.flashlight,isolated:this.isolated})
+        loops:this.loops,turns:this.turns,minute:this.clock.minute,flashlight:this.flashlight,isolated:this.isolated})
       return
     }
     this.walked+=Math.hypot(pos.x-ox,pos.z-oz)
@@ -854,7 +860,7 @@ export class Inspection {
     this.fog.color.copy(this.tint)
     this.fog.near=T.MathUtils.damp(this.fog.near,under?.6:24,5,dt)
     this.fog.far=T.MathUtils.damp(this.fog.far,under?23:this.act==='hall'?65:56,5,dt)
-    this.sun.color.copy(room.sky.direct);this.sun.intensity=room.sky.strength*Number(new URLSearchParams(location.search).get('sunMul')||1)
+    this.sun.color.copy(room.sky.direct);this.sun.intensity=room.sky.strength*this.sunMul
     if(Math.abs(room.sky.elevation-this.elevationMark)>.12){
       this.elevationMark=room.sky.elevation
       this.orientKey(this.sun,this.act,this.elevationMark);this.sun.shadow.needsUpdate=true

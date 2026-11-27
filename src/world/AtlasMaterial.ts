@@ -3,7 +3,7 @@ import {libraryGLSL,bindSurfaceLibrary,type SurfaceLibrary} from '../scene/surfa
 import {ceramicGLSL,opticsControls,type OpticsControls} from '../story/optics/ceramic'
 import type {MapPlan} from './mapPlan'
 
-export type AtlasLighting={time:{value:number};sun:{value:T.Vector3};gain:{value:number};main?:{value:number};side?:{value:number};controls?:OpticsControls}
+export type AtlasLighting={time:{value:number};sun:{value:T.Vector3};gain:{value:number};main?:{value:number};side?:{value:number};poolLevels?:{value:number}[];controls?:OpticsControls}
 export function atlasMaterial(plan:MapPlan,library:SurfaceLibrary,light:AtlasLighting,fixture=false){
  const m=new T.MeshPhysicalMaterial({color:fixture?'#8fa5a1':'#ffffff',roughness:fixture?.48:.4,metalness:fixture?.18:0,clearcoat:fixture?.1:.24,clearcoatRoughness:.12})
  const controls=light.controls??opticsControls()
@@ -19,7 +19,8 @@ export function atlasMaterial(plan:MapPlan,library:SurfaceLibrary,light:AtlasLig
  m.onBeforeCompile=s=>{
   // Keep the compiled shader reachable so uniforms can be inspected at runtime.
   m.userData.shader=s
-  Object.assign(s.uniforms,controls,{atlasTime:light.time,atlasSun:light.sun,atlasGain:light.gain,atlasMain:light.main??{value:plan.pools[0]?.level??-100},atlasSide:light.side??{value:plan.pools[1]?.level??-100}})
+  const poolLevels=light.poolLevels??plan.pools.map(p=>({value:p.level}))
+  Object.assign(s.uniforms,controls,{atlasTime:light.time,atlasSun:light.sun,atlasGain:light.gain,atlasMain:light.main??{value:plan.pools[0]?.level??-100},atlasSide:light.side??{value:plan.pools[1]?.level??-100},atlasPoolLevels:{value:poolLevels.map(u=>u.value)}})
   bindSurfaceLibrary(s,library)
   s.vertexShader=`attribute vec3 atlasGI;attribute float atlasFinish;varying vec3 atlasLight,atlasPosition,atlasNormal;varying vec2 atlasUV;varying float atlasSurface;\n`+s.vertexShader
   s.vertexShader=s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
@@ -27,9 +28,10 @@ export function atlasMaterial(plan:MapPlan,library:SurfaceLibrary,light:AtlasLig
    atlasNormal=normalize(mat3(modelMatrix)*objectNormal);atlasSurface=atlasFinish;atlasUV=uv;`)
   s.fragmentShader=`varying vec3 atlasLight,atlasPosition,atlasNormal;varying vec2 atlasUV;varying float atlasSurface;
    uniform float atlasTime,atlasGain,atlasMain,atlasSide,uSurvey;uniform vec3 atlasSun;
+   uniform float atlasPoolLevels[${plan.pools.length}];
    ${libraryGLSL}\n${ceramicGLSL}
    float atlasWater(vec2 p){
-    ${plan.pools.map((pool,i)=>pool.footprint.map(r=>`if(p.x>=${(r.x0-.04).toFixed(4)}&&p.x<=${(r.x1+.04).toFixed(4)}&&p.y>=${(r.z0-.04).toFixed(4)}&&p.y<=${(r.z1+.04).toFixed(4)})return ${plan.id==='roam'?pool.level.toFixed(4):i===0?'atlasMain':'atlasSide'};`).join('\n')).join('\n')}
+    ${plan.pools.map((pool,i)=>pool.footprint.map(r=>`if(p.x>=${(r.x0-.04).toFixed(4)}&&p.x<=${(r.x1+.04).toFixed(4)}&&p.y>=${(r.z0-.04).toFixed(4)}&&p.y<=${(r.z1+.04).toFixed(4)})return ${plan.id==='roam'?`atlasPoolLevels[${i}]`:i===0?'atlasMain':'atlasSide'};`).join('\n')).join('\n')}
     return -100.;
    }\n`+s.fragmentShader
   s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>

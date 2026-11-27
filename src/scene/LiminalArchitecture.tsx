@@ -12,6 +12,7 @@ import type {FixtureMaterials} from './fixtureMaterials'
 import type {DayCycle} from './daylightCycle'
 import type {Quality} from './PoolWater'
 import {worldUniforms} from './materials'
+import {levelOfZone,zoneOfBasin} from './waterState'
 import {rippleUniforms} from './poolWaves'
 import {opticsControls} from '../story/optics/ceramic'
 
@@ -35,11 +36,18 @@ export default function LiminalArchitecture({cycle,quality}:{cycle:DayCycle;qual
   // The scene-wide ripple uniforms keep the analytic caustics coupled to the
   // same wake field that drives the water surface (WaterInteraction publishes them).
   const controls={...opticsControls(),...rippleUniforms}
-  const root=prepareAtlas(source.scene,roamPlan,library,{time:worldUniforms.uTime,sun,gain,controls})
+  // Per-pool live levels so wet bands follow the real water surface (zone
+  // merges + valve drains), not the authored constant baked into the plan.
+  const poolLevels=roamPlan.pools.map(p=>({value:levelOfZone(zoneOfBasin(p.id))??p.level}))
+  const root=prepareAtlas(source.scene,roamPlan,library,{time:worldUniforms.uTime,sun,gain,controls,poolLevels})
   root.add(makeWellCaps(roamPlan))
-  return {root,library,gain}
+  return {root,library,gain,poolLevels}
  },[source,maps,gl,cycle,quality])
- useFrame(()=>{const g=giScale*Math.PI*giWeight*cycle.indirectScale;data.gain.value=g;updateWellCaps(data.root,cycle.indirectTint,cycle.indirectScale)},-3.4)
+ useFrame(()=>{
+   const g=giScale*Math.PI*giWeight*cycle.indirectScale;data.gain.value=g
+   data.poolLevels.forEach((u,i)=>{u.value=levelOfZone(zoneOfBasin(roamPlan.pools[i].id))??roamPlan.pools[i].level})
+   updateWellCaps(data.root,cycle.indirectTint,cycle.indirectScale)
+ },-3.4)
  useEffect(()=>{for(const u of quality==='high'?libraryURLs:libraryHQURLs)useLoader.clear(T.TextureLoader,u)},[quality])
  useEffect(()=>{gl.shadowMap.needsUpdate=true;return()=>{
   const materials=new Set<T.Material>()

@@ -4,8 +4,9 @@ import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const STAMP = 'dist/index.html'
-const WATCH_DIRS = ['src']
-const WATCH_FILES = ['index.html', 'story.html', 'vite.config.ts', 'package.json']
+const WATCH_DIRS = ['src', 'public', 'scripts', 'electron']
+// tsconfig and the HTML/build config also change what dist should contain.
+const WATCH_FILES = ['index.html', 'story.html', 'vite.config.ts', 'tsconfig.json', 'package.json', 'electron-builder.yml']
 
 let built
 try {

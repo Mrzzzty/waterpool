@@ -47,6 +47,9 @@ export default function PoolWater({ environment, quality, cycle }: { environment
   const { gl, camera, scene, size } = useThree()
   const dpr = useThree(state => state.viewport.dpr)
   const revision = useSyncExternalStore(subscribeWater, waterRevision)
+  // Resources (render targets, mirror cameras, materials) are expensive and
+  // only depend on the environment / cycle identity. Water level changes must
+  // NOT dispose them — a draining pool rebuilds geometry, not the whole pipe.
   const resources = useMemo(() => {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })
     target.texture.generateMipmaps=true;target.texture.minFilter=THREE.LinearMipmapLinearFilter
@@ -73,13 +76,25 @@ export default function PoolWater({ environment, quality, cycle }: { environment
     })
     return {
       target, layers, mirror: new THREE.PerspectiveCamera(), look: new THREE.Vector3(), frame: 0, primary: '',
-      elapsed: 0, lastCapture: -10, dirty: true,
+      elapsed: 0, lastCapture: -10, lastMirrorCapture: -10, dirty: true,
       lastPosition: new THREE.Vector3(Infinity, Infinity, Infinity), lastQuaternion: new THREE.Quaternion(), lastProjection: new THREE.Matrix4(),
       hidden: [] as [THREE.Object3D, boolean][],
       clip: new THREE.Plane(new THREE.Vector3(0, 1, 0), .01), viewport: new THREE.Vector2(),
       mirrorSize:[1,1] as [number,number],frustum:new THREE.Frustum(),viewProjection:new THREE.Matrix4(),bounds:new THREE.Box3(),
     }
-  }, [environment, cycle, revision])
+  }, [environment, cycle])
+  // Geometry is rebuilt in place when the level crosses the rebuild step.
+  // Only the affected body gets a new BufferGeometry; targets and materials stay.
+  useEffect(() => {
+    for (const layer of resources.layers) {
+      const next = createWaterGeometry(layer.body)
+      layer.geometry.dispose()
+      layer.geometry = next
+      if (layer.mesh) layer.mesh.geometry = next
+      layer.material.uniforms.uWaterLevel.value = layer.body.level
+    }
+    resources.dirty = true
+  }, [revision, resources])
   useEffect(() => {
     // Per-body mirrors stay smaller than before: eight surfaces now share the budget.
     const w = size.width * dpr, h = size.height * dpr, maxTexture = gl.capabilities.maxTextureSize
@@ -117,11 +132,15 @@ export default function PoolWater({ environment, quality, cycle }: { environment
       || 1 - Math.abs(camera.quaternion.dot(resources.lastQuaternion)) > .000001
       || !camera.projectionMatrix.equals(resources.lastProjection)
     const captureRate = quality === 'high' ? 30 : quality === 'balanced' ? 24 : 15
-    // `moved` must bypass the rate gate: the planar mirror image is only valid
-    // for the camera pose it was rendered from — rate-limiting it makes the
-    // reflection wobble against the moving view.
-    const capture = resources.dirty || moved || resources.elapsed - resources.lastCapture >= 1 / captureRate
-    if (!capture) return
+    // Refraction is view-dependent only through the camera pose baked into
+    // uRefractionVP, so it can be rate-limited even while moving. The planar
+    // mirror, however, is rendered *from* the mirrored camera pose: reusing a
+    // stale mirror while the camera moves makes reflections slide across the
+    // surface. Gate the two independently — catch-up captures run refraction
+    // first, while the mirror follows camera motion every frame it changes.
+    const refractDue = resources.dirty || resources.elapsed - resources.lastCapture >= 1 / captureRate
+    const mirrorDue = resources.dirty || moved || resources.elapsed - resources.lastMirrorCapture >= 1 / captureRate
+    if (!refractDue && !mirrorDue) return
     gl.getDrawingBufferSize(viewport)
     layers.forEach(({ material }) => { material.uniforms.uNear.value = perspective.near; material.uniforms.uFar.value = perspective.far; material.uniforms.uResolution.value.copy(viewport) })
     captureUniforms.uScreenSize.value.copy(viewport)
@@ -133,33 +152,40 @@ export default function PoolWater({ environment, quality, cycle }: { environment
     resources.hidden.length = 0
     captureExcluded.forEach(object => { resources.hidden.push([object, object.visible]); object.visible = false })
     try {
-      // Every puddle, submerged step and pool uses this single scene/depth capture.
-      gl.setRenderTarget(target); gl.clear(); gl.render(scene, camera)
-      // One mirror render per capture: the nearest body wins, a visible neighbour
-      // shares every third frame. Two bodies at the same height still share nothing,
-      // because each owns its own target.
-      for (const layer of layers) layer.distance = Math.min(...layer.footprints.map(r => Math.hypot(
-        Math.max(r.x0 - camera.position.x, 0, camera.position.x - r.x1), Math.max(r.z0 - camera.position.z, 0, camera.position.z - r.z1))))
-      const ordered = [...visible].sort((a, b) => a.distance - b.distance)
-      const primary = ordered[0], changed = primary.body.id !== resources.primary
-      const secondary = ordered.slice(1).filter(l => l.distance < 32).sort((a, b) => a.lastMirror - b.lastMirror)[0]
-      const layer = !changed && secondary && ++resources.frame % 3 === 0 ? secondary : primary
-      resources.primary = primary.body.id
-      const { reflection, matrix, material, body } = layer
-      if(reflection.width!==resources.mirrorSize[0]||reflection.height!==resources.mirrorSize[1])reflection.setSize(...resources.mirrorSize)
-      const level = body.level
-      mirror.copy(perspective)
-      mirror.position.y = level * 2 - camera.position.y
-      camera.getWorldDirection(look); look.add(camera.position); look.y = level * 2 - look.y
-      mirror.up.set(0, -1, 0); mirror.lookAt(look); mirror.updateMatrixWorld()
-      matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1)
-      matrix.multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse)
-      clip.constant = -level + .01; gl.clippingPlanes = [clip]
-      gl.setRenderTarget(reflection); gl.clear(); gl.render(scene, mirror)
-      layer.lastMirror = resources.elapsed; material.uniforms.uHasReflection.value = 1
-      captureUniforms.uOpaqueDepth.value = target.depthTexture; captureUniforms.uHasDepth.value = 1
+      // Refraction capture can be rate-limited while moving; only the mirror has
+      // to track the camera pose every frame (see the gate above).
+      if (refractDue) {
+        gl.setRenderTarget(target); gl.clear(); gl.render(scene, camera)
+        captureUniforms.uOpaqueDepth.value = target.depthTexture; captureUniforms.uHasDepth.value = 1
+        resources.lastCapture = resources.elapsed
+      }
+      if (mirrorDue) {
+        // One mirror render per capture: the nearest body wins, a visible neighbour
+        // shares every third frame. Two bodies at the same height still share nothing,
+        // because each owns its own target.
+        for (const layer of layers) layer.distance = Math.min(...layer.footprints.map(r => Math.hypot(
+          Math.max(r.x0 - camera.position.x, 0, camera.position.x - r.x1), Math.max(r.z0 - camera.position.z, 0, camera.position.z - r.z1))))
+        const ordered = [...visible].sort((a, b) => a.distance - b.distance)
+        const primary = ordered[0], changed = primary.body.id !== resources.primary
+        const secondary = ordered.slice(1).filter(l => l.distance < 32).sort((a, b) => a.lastMirror - b.lastMirror)[0]
+        const layer = !changed && secondary && ++resources.frame % 3 === 0 ? secondary : primary
+        resources.primary = primary.body.id
+        const { reflection, matrix, material, body } = layer
+        if(reflection.width!==resources.mirrorSize[0]||reflection.height!==resources.mirrorSize[1])reflection.setSize(...resources.mirrorSize)
+        const level = body.level
+        mirror.copy(perspective)
+        mirror.position.y = level * 2 - camera.position.y
+        camera.getWorldDirection(look); look.add(camera.position); look.y = level * 2 - look.y
+        mirror.up.set(0, -1, 0); mirror.lookAt(look); mirror.updateMatrixWorld()
+        matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1)
+        matrix.multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse)
+        clip.constant = -level + .01; gl.clippingPlanes = [clip]
+        gl.setRenderTarget(reflection); gl.clear(); gl.render(scene, mirror)
+        layer.lastMirror = resources.elapsed; material.uniforms.uHasReflection.value = 1
+        resources.lastMirrorCapture = resources.elapsed
+      }
       resources.lastPosition.copy(camera.position); resources.lastQuaternion.copy(camera.quaternion); resources.lastProjection.copy(camera.projectionMatrix)
-      resources.lastCapture = resources.elapsed; resources.dirty = false
+      resources.dirty = false
     } finally {
       resources.hidden.forEach(([object, visible]) => { object.visible = visible })
       for (const layer of layers) if (layer.mesh) layer.mesh.visible = true
