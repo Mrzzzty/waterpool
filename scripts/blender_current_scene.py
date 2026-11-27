@@ -42,8 +42,8 @@ def materials():
         scale=n.new('ShaderNodeVectorMath');scale.operation='SCALE';scale.inputs[3].default_value=1/period;
         # Broad staining breaks the tile repeat without moving the joints.
         macro=n.new('ShaderNodeTexNoise');macro.inputs['Scale'].default_value=.055;macro.inputs['Detail'].default_value=2.
-        macroRamp=n.new('ShaderNodeValToRGB');macroRamp.color_ramp.elements[0].position=.36;macroRamp.color_ramp.elements[0].color=(.90,.90,.90,1)
-        macroRamp.color_ramp.elements[1].position=.64;macroRamp.color_ramp.elements[1].color=(1.09,1.09,1.09,1)
+        macroRamp=n.new('ShaderNodeValToRGB');macroRamp.color_ramp.elements[0].position=.36;macroRamp.color_ramp.elements[0].color=(.82,.82,.82,1)
+        macroRamp.color_ramp.elements[1].position=.64;macroRamp.color_ramp.elements[1].color=(1.18,1.18,1.18,1)
         l.new(uv.outputs['UV'],scale.inputs[0]);l.new(uv.outputs['UV'],macro.inputs['Vector']);l.new(macro.outputs['Fac'],macroRamp.inputs[0])
         macroMix=n.new('ShaderNodeMixRGB');macroMix.blend_type='MULTIPLY';macroMix.inputs[0].default_value=1.;l.new(macroRamp.outputs['Color'],macroMix.inputs[1])
         tex=n.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(ROOT/('public/assets/open-surfaces/plaster_color.jpg' if name=='plaster' else f'public/assets/pool-surfaces/{name}_color.png')),check_existing=True)
@@ -68,8 +68,8 @@ def materials():
         tex=n.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(ROOT/'src/assets/surfaces'/(name+'_color.png')),check_existing=True)
         # Broad staining breaks the 1.6 m tile repeat without moving the joints.
         macro=n.new('ShaderNodeTexNoise');macro.inputs['Scale'].default_value=.055;macro.inputs['Detail'].default_value=2.
-        macroRamp=n.new('ShaderNodeValToRGB');macroRamp.color_ramp.elements[0].position=.36;macroRamp.color_ramp.elements[0].color=(.90,.90,.90,1)
-        macroRamp.color_ramp.elements[1].position=.64;macroRamp.color_ramp.elements[1].color=(1.09,1.09,1.09,1)
+        macroRamp=n.new('ShaderNodeValToRGB');macroRamp.color_ramp.elements[0].position=.36;macroRamp.color_ramp.elements[0].color=(.82,.82,.82,1)
+        macroRamp.color_ramp.elements[1].position=.64;macroRamp.color_ramp.elements[1].color=(1.18,1.18,1.18,1)
         l.new(uv.outputs['UV'],scale.inputs[0]);l.new(uv.outputs['UV'],macro.inputs['Vector']);l.new(macro.outputs['Fac'],macroRamp.inputs[0])
         macroMix=n.new('ShaderNodeMixRGB');macroMix.blend_type='MULTIPLY';macroMix.inputs[0].default_value=1.;l.new(macroRamp.outputs['Color'],macroMix.inputs[1]);l.new(scale.outputs['Vector'],tex.inputs['Vector']);l.new(tex.outputs['Color'],macroMix.inputs[2]);l.new(macroMix.outputs[0],bs.inputs['Base Color'])
         result.append(mat)

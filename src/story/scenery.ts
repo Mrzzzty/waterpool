@@ -200,7 +200,6 @@ export class Scenery {
     this.tile=makeCeramic(act,this.opticsSettings,this.time,this.depth,this.sideDepth,this.sunDirection,surfaceLibrary)
     const built=storyArchitecture(hallArchitecture,act,surfaceLibrary,{time:this.time,sun:this.sunDirection,gain:this.bakedGain,main:this.depth,side:this.sideDepth,controls:this.opticsSettings})
     this.root.add(built.root);this.blockers.push(...built.blockers)
-    // Gain rides on emissive.r for built-in materials; keep it in sync here.
     for(const m of (built.root.userData.materials as T.MeshPhysicalMaterial[]|undefined)??[])m.emissive.r=this.bakedGain.value/40
     if(act==='hall')this.hall(connected)
     else if(act==='arcade')this.arcade()

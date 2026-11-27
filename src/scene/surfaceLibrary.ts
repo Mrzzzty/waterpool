@@ -31,14 +31,25 @@ RegionalSurface regionalSurface(float index,vec2 metres,vec2 dx,vec2 dy,vec3 wor
   float period=abs(index-2.)<.5?2.4:1.6;
   vec2 cell=vec2(mod(index,2.),floor(index/2.));
   float stride=uCellRes+2.*uCellPad;
-  vec2 uv=(cell*stride+uCellPad+fract(metres/period)*uCellRes)/uAtlasRes;
+  // Per-tile mirror. The atlas tile is seamless, so reflecting it keeps every
+  // grout joint aligned; only the within-tile grain and batch tint change.
+  // No 90-degree rotation: reed glaze is a vertical flute and travertine is a
+  // running-bond slab, both of which would read wrong if turned sideways.
+  vec2 grid=metres/period;
+  vec2 cellId=floor(grid);
+  vec2 local=fract(grid);
+  float h=macroHash(cellId+vec2(index*13.7,index*7.3));
+  if(h<.5)local.x=1.-local.x;
+  if(fract(h*7.13)<.5)local.y=1.-local.y;
+  vec2 uv=(cell*stride+uCellPad+local*uCellRes)/uAtlasRes;
   RegionalSurface s;
   s.color=textureGrad(regionalColor,uv,dx/period*(uCellRes/uAtlasRes),dy/period*(uCellRes/uAtlasRes)).rgb;
   s.detail=textureGrad(regionalDetail,uv,dx/period*(uCellRes/uAtlasRes),dy/period*(uCellRes/uAtlasRes));
   // World space, not the metre UV: otherwise two columns with identical UV
   // receive the identical stain and still read as a copy-paste.
-  float macro=macroNoise(worldPos.xz*.055)*.55+macroNoise(worldPos.xz*.19+worldPos.y*.11)*.45;
-  s.color*=mix(.66,1.34,macro);
+  // Keep the stain subtle now that per-tile mirroring breaks the repeat.
+  float macro=macroNoise(worldPos.xz*.055)*.35+macroNoise(worldPos.xz*.19+worldPos.y*.11)*.25;
+  s.color*=mix(.82,1.18,macro);
   s.detail.a*=.86+.28*macro;
   return s;
 }
